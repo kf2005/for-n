@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For N</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc8dd">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="For N">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, playful, one friend to another
+   IDEA: a little stack of sealed paper envelopes waiting to be opened
+   PICTURE: pastel envelopes with heart seals; a letter that rises out
+   COLOUR and TYPE: cotton candy pink, lavender, sky blue on a soft pink-to-blue sky; Fredoka + Nunito, Caveat for handwriting
+   LAYOUT: one column on phones, envelope grid, letter as an overlay */
+:root{color-scheme:light dark;
+--bg1:light-dark(#ffe3ef,#2b1d3f);--bg2:light-dark(#efe1ff,#241b3a);--bg3:light-dark(#dcefff,#1c2240);
+--ink:light-dark(#4a2b4f,#fbe8f4);--soft:light-dark(#7b5a80,#d9c3e6);--paper:#fffafc;--pink:#ffafcc;--seal:#ff7fae}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;
+background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%) fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--seal);outline-offset:3px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sky span{position:absolute;bottom:-40px;color:#fff;opacity:.55;will-change:transform;animation:rise linear infinite}
+.sky span.h{color:#ff9ec4}.sky span.b{color:#a9d4ff}.sky span.l{color:#d6b8f0}
+@keyframes rise{from{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(14px,-55vh,0) rotate(20deg)}to{transform:translate3d(-8px,-115vh,0) rotate(-10deg)}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:calc(clamp(28px,6vw,56px) + env(safe-area-inset-top)) max(5vw,16px) calc(28px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:28px}
+h1{font:600 clamp(40px,10vw,60px)/1.05 Fredoka,system-ui,sans-serif;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h1 em{font:700 1.05em Caveat,cursive;font-style:normal;color:var(--seal)}
+.sub{margin:0 auto;max-width:34ch;color:var(--soft);font-size:17px}
+.prog{margin:18px auto 0;max-width:280px}
+.bar{height:10px;border-radius:99px;background:light-dark(#fff8,#fff2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#ffafcc,#cdb4db,#a2d2ff);transition:width .5s}
+.prog p{margin:6px 0 0;font-size:14px;color:var(--soft)}
+</style>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<main>
+<header>
+  <h1>Open when<em>…</em></h1>
+  <p class="sub">A hundred little notes, for whenever you need one. Pick an envelope.</p>
+  <div class="prog"><div class="bar"><i id="barFill"></i></div><p id="progTxt">0 of 100 opened</p></div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;align-items:start}
+@media(min-width:560px){.grid{gap:24px 22px}}
+.env{position:relative;background:none;border:0;padding:0;text-align:center;-webkit-tap-highlight-color:transparent}
+.env{display:block;width:100%}
+.env .body{display:block;width:100%;position:relative;aspect-ratio:4/3;border-radius:14px;background:var(--c);overflow:hidden;
+box-shadow:0 10px 22px -12px rgba(120,60,120,.45),inset 0 -6px 0 rgba(255,255,255,.25);transition:transform .25s}
+.env .body::before{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 49.5%,rgba(255,255,255,.35) 50%,transparent 51%),linear-gradient(to top left,transparent 49.5%,rgba(255,255,255,.35) 50%,transparent 51%)}
+.env .flap{display:block;position:absolute;left:0;right:0;top:0;height:58%;background:var(--c);filter:brightness(1.06);clip-path:polygon(0 0,100% 0,50% 100%);box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.env .flap::after{content:"";position:absolute;inset:0;background:linear-gradient(#fff5,#fff0)}
+.env .seal{position:absolute;left:50%;top:58%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--seal);display:grid;place-items:center;box-shadow:0 3px 6px rgba(180,40,90,.3)}
+.env .seal svg{width:16px;height:16px;fill:#fff}
+.env:hover .body,.env:focus-visible .body{transform:translateY(-4px) rotate(-1.5deg)}
+.env:nth-child(even):hover .body{transform:translateY(-4px) rotate(1.5deg)}
+.env .lbl{display:block;margin-top:10px;font:600 15px/1.25 Fredoka,system-ui,sans-serif;text-wrap:balance}
+.env .lbl small{display:block;font:600 12px Nunito,sans-serif;color:var(--soft);margin-bottom:2px}
+.env .cnt{display:block;font-size:13px;color:var(--soft);margin-top:3px}
+.env.done .seal{background:#c9b3d9}
+</style>
+<section class="grid" id="grid" aria-label="Envelopes"></section>
+
+<style>
+footer{text-align:center;margin-top:44px;padding-bottom:12px}
+.sig{font:700 30px/1.1 Caveat,cursive}
+.sig b{color:var(--seal);font-weight:700}
+.made{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.reset{background:none;border:0;margin-top:14px;font-size:13px;color:var(--soft);text-decoration:underline;padding:12px}
+</style>
+<footer>
+  <div class="sig">to N, from K <b>♥&#xFE0E;</b></div>
+  <p class="made">made by hand (and code), instead of studying for an exam</p>
+  <button class="reset" id="reset" type="button">Seal all the envelopes again</button>
+</footer>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(74,43,79,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.on{opacity:1;pointer-events:auto}
+.letter{--c:#ffc8dd;position:relative;width:min(440px,100%);max-height:calc(100dvh - 60px);overflow:auto;color:#4a2b4f;border-radius:6px 6px 18px 18px;padding:38px 26px 22px;
+background-color:color-mix(in srgb,var(--c) 20%,#fffdfd);
+background-image:radial-gradient(circle at 18px 50%,color-mix(in srgb,var(--c) 70%,#fff) 0 4px,transparent 5px),repeating-linear-gradient(transparent 0 33px,color-mix(in srgb,var(--c) 60%,#fff) 33px 34px);
+background-size:36px 34px,100% 100%;background-repeat:repeat-y,repeat;background-position:0 8px,0 84px;
+border-top:8px solid var(--c);
+box-shadow:0 26px 50px -20px rgba(90,30,90,.6),0 0 0 1px color-mix(in srgb,var(--c) 50%,transparent);
+transform:translateY(60px) rotate(4deg) scale(.94);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.3,1.25),opacity .3s}
+.ov.on .letter{transform:rotate(-1.2deg);opacity:1}
+.wrap{position:relative;width:min(440px,100%)}
+.tape{position:absolute;z-index:2;top:-14px;left:50%;width:110px;height:30px;margin-left:-55px;transform:rotate(-4deg);
+background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--c) 85%,#fff) 0 8px,color-mix(in srgb,var(--c) 60%,#fff) 8px 16px);opacity:.9;box-shadow:0 2px 4px rgba(0,0,0,.08);pointer-events:none}
+.ov:not(.on) .tape{opacity:0}
+.letter .num{position:absolute;top:16px;left:26px;font:600 12px Nunito,sans-serif;color:#9a6e94}
+.letter .from b{color:#ff7fae}
+.letter.swap .note{animation:swap .35s ease}
+@keyframes swap{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.letter .tag{font:600 13px Nunito,sans-serif;color:#b0709a;margin:0 0 4px}
+.letter h2{font:600 22px/1.2 Fredoka,sans-serif;margin:0 0 18px;text-wrap:balance}
+.letter .note{font:500 clamp(24px,6.4vw,28px)/34px Caveat,cursive;margin:0 0 20px;min-height:102px}
+.letter .from{font:700 22px Caveat,cursive;text-align:right;margin:0 0 18px;color:#d0588a}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts button{flex:1 1 140px;min-height:46px;border-radius:99px;border:0;font:600 16px Fredoka,sans-serif}
+.acts .more{background:var(--c);color:#4a2b4f;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#b06a9a)}
+.acts .close{background:#fff;color:#4a2b4f;border:2px solid color-mix(in srgb,var(--c) 70%,#fff)}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:#b0709a;border-radius:50%}
+</style>
+<div class="ov" id="ov" aria-hidden="true">
+  <div class="wrap"><span class="tape" id="tape"></span>
+  <div class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="lt">
+    <span class="num" id="num"></span>
+    <button class="x" id="x" type="button" aria-label="Close">×</button>
+    <p class="tag">Open when</p>
+    <h2 id="lt"></h2>
+    <p class="note" id="note"></p>
+    <p class="from">— K <b>♥&#xFE0E;</b></p>
+    <div class="acts">
+      <button class="more" id="more" type="button">Another one</button>
+      <button class="close" id="close" type="button">Fold it back up</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+{
+const C=["#ffc8dd","#bde0fe","#d9c2f0","#ffd6a5","#b9f0d8","#ffadad","#a0c4ff","#fdffb6","#f1c0e8","#9bf6ff"];
+const CATS=[
+{id:"sad",l:"you're sad",n:[
+"Remember my birthday, when I found out what was being said behind my back and I had no one else to call? You picked up and stayed until I was okay. Now it's my turn. Call me, Noor. Abhi.",
+"Put on Daddy Issues (the remix, obviously), let yourself feel it, and then text me. I'm right here.",
+"We've survived the heaviest conversations in that poor Insta chat and we got through every single one. We'll get through this one too.",
+"Even when we stopped talking for a while, we found our way back like nothing happened. Some people are just meant to stay. You're stuck with me, jaan.",
+"Cry if you need to. Then drink some water, wash your face, and remember you've survived every single bad day so far. Your record is 100%.",
+"You're allowed to not be okay. You're not too much, you're not a burden, and you're definitely not alone.",
+"Go wrap yourself in a blanket like a sad little burrito. That's an order. I'll wait.",
+"On my loneliest days at uni, sitting completely alone, I never actually felt lonely, because I knew you'd reply in an instant. So here's me replying instantly to you: I'm here.",
+"Things that are still true today: you are loved, you are doing your best, and I'm not going anywhere.",
+"One small thing: open a window, breathe in, and eat something sweet. Then call me and tell me everything. Or nothing. Both are fine."]},
+{id:"stress",l:"exams are stressing you out",n:[
+"You directed a play the entire college still talks about. Ek exam tumse zyada strong nahi hai, director sahiba.",
+"After this exam: croissants. Or OD donuts. Ya dono. That's a promise.",
+"Dimagh band ho gaya hai? Play Anecdote, take five minutes, then back to it.",
+"You've studied more than you think. Your brain is quietly holding on to all of it. Trust it.",
+"Breathe in for four, hold for four, out for four. Three times. Okay, now you can panic slightly less.",
+"One grade has never decided how good a person is. You're already passing at the stuff that matters.",
+"Close the tabs. Pick ONE thing. Do just that for 25 minutes, then come read another note.",
+"Remember the last time you were sure you'd fail? And then you didn't? Yeah. Same energy.",
+"Confession: I built this entire app when I was supposed to be studying for an exam. If I survived that, you'll survive this. (Please don't follow my example.)",
+"Whatever the result, I'll be proud of you and we're getting food after. That part is guaranteed."]},
+{id:"laugh",l:"you need a laugh",n:[
+"Noor Fatima, show me your face. Noor Fatima, don't show me your curtains. That's the note. Bye.",
+"Yeh awaz kaisi aarhi hai? I'm already laughing and I haven't even finished writing this.",
+"Remember when you sent HIM a friend request from MY account because I was too scared, and when he accepted we screamed so loud my whole house shook? The walls still remember.",
+"Two words: the couch guy. Okay, I'll stop.",
+"Front row in Ms Talat's class, trying so hard not to laugh and failing every single time. Best seats in the house.",
+"Ms Saima Bashir. Ms Tahira. Bas, naam hi kaafi hain. I know you're smiling.",
+"The first time we ever met, I broke your favourite pen, said ‘afternoon shift ke bache aise hi hote hain’ and walked off. And you STILL became my best friend? Sorry, for the hundredth time.",
+"You wearing my gown so we could post it on my story just to make my crush reply. Absolute masterminds. Slightly criminal masterminds, but still.",
+"‘Henry Cavill is my husband.’ You, with full confidence, every single time. I'm not arguing. I'm just a witness at the wedding.",
+"You know you're my best friend because I'd help you hide the body. I'd lose the shovel, but I'd try."]},
+{id:"miss",l:"you miss me",n:[
+"Remember the first time you invited me over and I cancelled, and you just kept calling until I came? I stayed longer than everyone else. Thank god I went. Same rules apply: call me till I pick up.",
+"I've lost count of how many times we've picked up and dropped each other home. Next ride is on me.",
+"Alag alag unis, but we're still the same us. Yeh dosti kahin nahi ja rahi.",
+"Play Daddy Issues (remix). Our song. I'm probably listening to it right now too.",
+"Remember the letters we wrote each other in college, and how I was the worst at replying? Consider these hundred notes me finally catching up.",
+"Oppenheimer was three hours long and I'd still pick three hours next to you over anything.",
+"One day it'll be us in Turkey, two minutes from your book café. Until then, call me.",
+"Hi. It's me. I miss you too, probably more, but let's not make it a competition (I'd win).",
+"Every funny thing I see, my first thought is ‘Noor ko bhejna hai.’ So you're never really far.",
+"There were whole days at uni where I was totally alone and still never felt lonely, because you were one text away. I hope this little app does the same for you."]},
+{id:"sleep",l:"you can't sleep",n:[
+"Late night again? Remember all our 3am talks about life and death and moving abroad? Save tonight's thoughts for the next one.",
+"Play Melancholic by Mannu, low volume, eyes closed. You recommended it, so it's your fault if it works.",
+"Picture it: Turkey, our apartment, your book café downstairs, warm croissants every morning. Ab so jao, wahan pohanchna hai.",
+"Put your phone down after this note. Yes, really. Your eyes are tired even if your brain isn't.",
+"Count your breaths backwards from 100. Lose count? Start again. Hardly anyone makes it past 60.",
+"Whatever you're thinking about at this hour will look much smaller in the morning. Let it wait.",
+"Imagine lying on a cloud made of cotton candy. Very soft. Slightly sticky. Very calm.",
+"You don't have to sleep. Just rest. Lying still with your eyes closed still counts.",
+"Goodnight, Noor. You did enough today. You are enough today.",
+"Still awake and want to talk? Text me. If I'm asleep, I'll reply the second I wake up."]},
+{id:"think",l:"you're overthinking",n:[
+"Stop overthinking and start planning our Turkey apartment instead. Café ka naam abhi tak decide nahi hua.",
+"Remember when we finally told each other everything in that poor Insta chat? Saying it out loud helped then. It'll help now. Text me.",
+"That conversation you keep replaying? The other person forgot about it ten minutes later. Let it go.",
+"Thoughts are not facts. Your brain is just a very dramatic narrator.",
+"Write every worry down. Now look: how many can you actually do something about tonight?",
+"You don't need to figure out your whole life today. Just the next small step.",
+"Will this matter in five years? Five months? Five days? Okay then.",
+"Plot twist: things might actually go well.",
+"You're not ‘too much’. You just feel things deeply. That's exactly why you're such a good friend.",
+"Stop. Name three things you can see, two you can hear, one you can touch. Welcome back to now."]},
+{id:"enough",l:"you feel like you're not enough",n:[
+"You took my play and made the whole college remember it. Director sahiba, you are SO much more than enough.",
+"You baked me a birthday cake. With your own hands. For me. Do you know how rare people like you are?",
+"On one of my worst days, you were the one who picked up and stayed. You've saved me more times than you know, Noor.",
+"You're comparing your behind-the-scenes to everyone else's highlight reel. Stop that. You're doing great.",
+"If you could see yourself the way I see you, you'd never doubt yourself again.",
+"You don't have to earn being loved. You already are.",
+"That smile of yours, with the little mole just under your lip? Gorgeous. Not up for debate.",
+"Also, for the record: you have the prettiest hands. Okay fine, the sexiest. I said what I said.",
+"The voice saying you're not enough is wrong. I'm louder. You're enough.",
+"Look how far you've come since a year ago. Be proud. I am."]},
+{id:"happy",l:"something good happened",n:[
+"Celebrate properly: croissants, OD donuts, The Neighbourhood on full volume.",
+"Scream about it! Just not friend-request-scream loud. My house can't survive that twice.",
+"This calls for a Delfrio lunch, round two. You know the one.",
+"YAY! Tell me everything. I mean it. Call me right now.",
+"Other people just give gifts. Your best friend is a software engineer, so you get the gifts AND an app. Made only for you. Nobody else gets one.",
+"I knew good things were coming for you. I love being right.",
+"Do a little dance. Nobody's watching. (I'm imagining it and it's adorable.)",
+"Your happiness makes me happy. That's just how this works.",
+"You deserve this. Don't you dare say ‘it was just luck’.",
+"Okay, now we HAVE to go out and celebrate. Your treat. (Kidding. Maybe.)"]},
+{id:"angry",l:"you're angry",n:[
+"You calmed me down on my worst birthday. Now it's my turn. Rant karo, I'm listening.",
+"Put on Arctic Monkeys, loud. Angry-walk around your room. Then call me.",
+"Before you send that text: don't. Wait an hour. If you still want to send it, send it to me first.",
+"You're allowed to be angry. Scream into a pillow. I'm screaming with you in spirit.",
+"Whoever annoyed you clearly doesn't know who they're dealing with. I'm on your side, always.",
+"Rant to me. Voice notes welcome. Ten-minute voice notes especially welcome.",
+"Drink some cold water and step outside for five minutes. Anger hates fresh air.",
+"Best revenge: be so happy and successful that it annoys them. Very effective.",
+"Is this a ‘kal ka problem’? A lot of things are. Sleep on it.",
+"Breathe. You're so much bigger than whatever this is."]},
+{id:"bored",l:"you're bored",n:[
+"Bored? Send me your top three Turkish dramas again. Pakka is baar dekhungi. (Probably.)",
+"Make a Joji, Neighbourhood and Arctic Monkeys playlist and call it ‘Noor's book café’. Send it to me.",
+"Pretend your bookshelf is a book fair. Pick one, and put it aside for the café.",
+"Send me a meme. Not a good one. The worst one you can find.",
+"Rearrange something in your room. It always feels like a fresh start.",
+"Every note in here was written when I should have been studying. Worth it. You're always worth it.",
+"Draw me. Badly. Send it.",
+"Make some chai and drink it while staring out the window like the main character.",
+"Find the most embarrassing photo of us in your gallery and send it. Right now.",
+"Call me and let's be bored together. It's more fun that way."]}
+];
+const KEY="openwhen-opened-v1";
+let opened=new Set();
+try{opened=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}};
+const heart='<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.5 5c2 0 3.6 1.1 5.5 3.1C13.9 6.1 15.5 5 17.5 5 21 5 23.1 8.5 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>';
+const grid=document.getElementById("grid");
+const total=CATS.reduce((s,c)=>s+c.n.length,0);
+
+function render(){
+  grid.innerHTML=CATS.map((c,i)=>{
+    const k=c.n.filter((_,j)=>opened.has(c.id+j)).length;
+    return `<button class="env${k===c.n.length?" done":""}" type="button" data-i="${i}" style="--c:${C[i%C.length]}">
+      <span class="body"><span class="flap"></span><span class="seal">${heart}</span></span>
+      <span class="lbl"><small>Open when</small>${c.l}</span>
+      <span class="cnt">${k} of ${c.n.length} opened</span></button>`}).join("");
+  document.getElementById("barFill").style.width=(opened.size/total*100)+"%";
+  document.getElementById("progTxt").textContent=`${opened.size} of ${total} opened`;
+}
+
+const LT=document.getElementById("letter"),ov=document.getElementById("ov"),lt=document.getElementById("lt"),note=document.getElementById("note");
+let cur=null,lastJ=-1,lastFocus=null;
+function pick(c){
+  const fresh=c.n.map((_,j)=>j).filter(j=>!opened.has(c.id+j));
+  let pool=fresh.length?fresh:c.n.map((_,j)=>j).filter(j=>j!==lastJ);
+  const j=pool[Math.floor(Math.random()*pool.length)];
+  lastJ=j;opened.add(c.id+j);save();
+  note.textContent=c.n[j];
+  document.getElementById("num").textContent=`note ${j+1} of ${c.n.length}`;
+}
+function open(i){
+  cur=CATS[i];lastJ=-1;lastFocus=document.activeElement;
+  const col=C[i%C.length];LT.style.setProperty("--c",col);document.getElementById("tape").style.setProperty("--c",col);
+  lt.textContent=cur.l;pick(cur);
+  ov.classList.add("on");ov.setAttribute("aria-hidden","false");
+  document.getElementById("more").focus();
+}
+function close(){
+  ov.classList.remove("on");ov.setAttribute("aria-hidden","true");render();
+  if(lastFocus){const b=grid.querySelector(`[data-i="${lastFocus.dataset?.i}"]`);(b||lastFocus).focus?.()}
+}
+grid.addEventListener("click",e=>{const b=e.target.closest(".env");if(b)open(+b.dataset.i)});
+document.getElementById("more").addEventListener("click",()=>{
+  LT.classList.remove("swap");void LT.offsetWidth;LT.classList.add("swap");pick(cur);
+});
+document.getElementById("close").addEventListener("click",close);
+document.getElementById("x").addEventListener("click",close);
+ov.addEventListener("click",e=>{if(e.target===ov)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))close()});
+document.getElementById("reset").addEventListener("click",()=>{opened.clear();save();render()});
+
+const sky=document.getElementById("sky");
+const glyphs=["♥︎","✦","♥︎","✧","♥︎","★"],tints=["h","","b","l","h","b"];
+const n=window.innerWidth<600?10:16;
+let s="";
+for(let i=0;i<n;i++){
+  const g=glyphs[i%glyphs.length],sz=10+Math.random()*16,dur=16+Math.random()*16,del=-Math.random()*dur;
+  s+=`<span class="${tints[i%tints.length]}" style="left:${(Math.random()*96).toFixed(1)}%;font-size:${sz.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${del.toFixed(1)}s">${g}</span>`;
+}
+sky.innerHTML=s;
+render();
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
